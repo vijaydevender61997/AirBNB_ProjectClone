@@ -1,7 +1,5 @@
 package com.AirBNB.service.implementation;
 
-import java.util.Optional;
-
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
@@ -39,14 +37,55 @@ public class HotelServiceImpl implements HotelService {
 	}
 
 	@Override
-	public HotelDto getHotelById(Long id)
-	{
+	public HotelDto getHotelById(Long id) {
 		log.info("Getting the hotel with the Id: {}", id);
 
 		Hotel hotel = hotelRepositories.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with the id:" + id));
+				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with ID: " + id));
 
 		return modelMapper.map(hotel, HotelDto.class);
+	}
+
+	@Override
+	public HotelDto updateHotelById(Long id, HotelDto hotelDto) {
+
+		log.info("Updatting the hotel with the Id: {}", id);
+
+		Hotel hotel = hotelRepositories.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with the ID:" + id));
+
+		modelMapper.map(hotelDto, hotel);
+		hotel.setId(id);
+		hotel.setAmenities(hotelDto.getAmenities());
+
+		hotel = hotelRepositories.save(hotel);
+
+		return modelMapper.map(hotel, HotelDto.class);
+	}
+
+	@Override
+	public void deleteHotelById(Long id) {
+		log.info("Deleting the hotel with the Id: {}", id);
+
+		Boolean exists = hotelRepositories.existsById(id);
+
+		if (!exists) {
+			throw new ResourceNotFoundException("Hotel not found with the ID:" + id);
+		}
+
+		hotelRepositories.deleteById(id);
+
+	}
+
+	@Override
+	public void activateHotel(Long id) {
+		log.info("Activating hotel with the id {}", id);
+		Hotel hotel = hotelRepositories.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with the ID:" + id));
+
+		hotel.setActive(true);
+		// Create Inventory for all the rooms for this hotel.
+
 	}
 
 }
