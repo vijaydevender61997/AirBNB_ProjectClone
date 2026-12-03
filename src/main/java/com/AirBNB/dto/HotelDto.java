@@ -3,8 +3,12 @@ package com.AirBNB.dto;
 import com.AirBNB.entity.HotelContactInfo;
 
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 @Data
+@Getter
+@Setter
 public class HotelDto {
 
 	private Long id;

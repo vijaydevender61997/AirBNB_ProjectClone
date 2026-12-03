@@ -2,7 +2,6 @@ package com.AirBNB.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.function.LongToDoubleFunction;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -16,10 +15,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 @Entity
 @Getter
 @Setter
+@ToString
 public class Room {
 
 	@Id

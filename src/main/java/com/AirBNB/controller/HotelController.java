@@ -69,7 +69,7 @@ public class HotelController {
 		
 	}
 	
-	@PatchMapping("/hotelId")
+	@PatchMapping("/{hotelId}")
 	public ResponseEntity<Void> activateHotelById(@PathVariable Long hotelId)
 	{
 	

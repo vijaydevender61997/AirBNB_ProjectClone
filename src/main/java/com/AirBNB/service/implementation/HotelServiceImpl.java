@@ -5,10 +5,13 @@ import org.springframework.stereotype.Service;
 
 import com.AirBNB.dto.HotelDto;
 import com.AirBNB.entity.Hotel;
+import com.AirBNB.entity.Room;
 import com.AirBNB.exception.ResourceNotFoundException;
 import com.AirBNB.repositories.HotelRepositories;
 import com.AirBNB.service.HotelService;
+import com.AirBNB.service.InventoryService;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -19,6 +22,7 @@ public class HotelServiceImpl implements HotelService {
 
 	private final HotelRepositories hotelRepositories;
 	private final ModelMapper modelMapper;
+	private final InventoryService inventoryService;
 
 	@Override
 	public HotelDto createHotel(HotelDto hotelDto) {
@@ -31,7 +35,7 @@ public class HotelServiceImpl implements HotelService {
 
 		hotel = hotelRepositories.save(hotel);
 
-		log.info("created new hotel with Id :{}", hotelDto.getId());
+		log.info("created new hotel with Id :{}", hotel.getId());
 
 		return modelMapper.map(hotel, HotelDto.class);
 	}
@@ -64,28 +68,45 @@ public class HotelServiceImpl implements HotelService {
 	}
 
 	@Override
+	@Transactional
 	public void deleteHotelById(Long id) {
 		log.info("Deleting the hotel with the Id: {}", id);
 
-		Boolean exists = hotelRepositories.existsById(id);
-
-		if (!exists) {
-			throw new ResourceNotFoundException("Hotel not found with the ID:" + id);
-		}
+		Hotel hotel = hotelRepositories.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with the ID:" + id));
 
 		hotelRepositories.deleteById(id);
+		
+		
+		for (Room room : hotel.getRooms()) 
+		{
+			inventoryService.deleteFutureInventories(room);
+			
+		}
+		
 
 	}
 
 	@Override
+	@Transactional
 	public void activateHotel(Long id) {
-		log.info("Activating hotel with the id {}", id);
 		Hotel hotel = hotelRepositories.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with the ID:" + id));
 
 		hotel.setActive(true);
-		// Create Inventory for all the rooms for this hotel.
 
+		//assuming only do it once
+		
+		for (Room room : hotel.getRooms()) 
+		{
+			inventoryService.initializeRoomForAYear(room);
+			
+		}
+		
+		
+		
+		
+		
 	}
 
 }

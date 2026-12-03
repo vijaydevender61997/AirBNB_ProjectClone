@@ -1,18 +1,17 @@
 package com.AirBNB.service.implementation;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
-import org.modelmapper.Converters.Collection;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import com.AirBNB.dto.RoomDto;
 import com.AirBNB.entity.Hotel;
 import com.AirBNB.entity.Room;
+import com.AirBNB.exception.ResourceNotFoundException;
 import com.AirBNB.repositories.HotelRepositories;
 import com.AirBNB.repositories.RoomRepositories;
+import com.AirBNB.service.InventoryService;
 import com.AirBNB.service.RoomService;
 
 import lombok.RequiredArgsConstructor;
@@ -25,6 +24,7 @@ public class RoomServiceImpl implements RoomService {
 	private final HotelRepositories hotelRepositories;
 	private final RoomRepositories roomRepositories;
 	private final ModelMapper modelMapper;
+	private final InventoryService inventoryService;
 
 	@Override
 	public RoomDto createNewRoom(Long hotelId, RoomDto roomDto) {
@@ -32,13 +32,17 @@ public class RoomServiceImpl implements RoomService {
 		log.info("Creating a new  Room  in Hotel with Id: {}", hotelId);
 
 		Hotel hotel = hotelRepositories.findById(hotelId)
-				.orElseThrow(() -> new RuntimeException("Hotel not found with the id: " + hotelId));
+				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with the id: " + hotelId));
 		Room room = modelMapper.map(roomDto, Room.class);
 
 		room.setHotel(hotel);
 
 		room = roomRepositories.save(room);
-		// TODO: create Inventory as soon as room is created and if hotel is active.
+
+		if (hotel.getActive()) {
+			inventoryService.initializeRoomForAYear(room);
+
+		}
 
 		return modelMapper.map(room, RoomDto.class);
 	}
@@ -46,12 +50,11 @@ public class RoomServiceImpl implements RoomService {
 	@Override
 	public List<RoomDto> getAllRoomsInHotel(Long hotelId) {
 
-		log.info("Getting All hotel with the Hotle Id: {}", hotelId);
+		log.info("Getting All Rooms with the Hotle Id: {}", hotelId);
 		Hotel hotel = hotelRepositories.findById(hotelId)
-				.orElseThrow(() -> new RuntimeException("Hotel not found with the id: " + hotelId));
+				.orElseThrow(() -> new ResourceNotFoundException("Hotel not found with the id: " + hotelId));
 
-		return hotel.getRooms().stream().map((element) -> modelMapper.map(hotel, RoomDto.class))
-				.collect(Collectors.toList());
+		return hotel.getRooms().stream().map(room -> modelMapper.map(room, RoomDto.class)).toList();
 	}
 
 	@Override
@@ -59,7 +62,7 @@ public class RoomServiceImpl implements RoomService {
 
 		log.info("Getting room with the  Id: {}", roomId);
 		Room room = roomRepositories.findById(roomId)
-				.orElseThrow(() -> new RuntimeException("Room not found with the id: " + roomId));
+				.orElseThrow(() -> new ResourceNotFoundException("Room not found with the id: " + roomId));
 
 		return modelMapper.map(room, RoomDto.class);
 	}
@@ -67,15 +70,15 @@ public class RoomServiceImpl implements RoomService {
 	@Override
 	public void deleteRoomById(Long roomId) {
 
-		log.info("Deleting room by id:{}",roomId);
-		boolean exists=roomRepositories.existsById(roomId);
+		log.info("Deleting room by id:{}", roomId);
+		Room room = roomRepositories.findById(roomId)
+				.orElseThrow(() -> new ResourceNotFoundException("Room not found with the id: " + roomId));
+
+		inventoryService.deleteFutureInventories(room);
 		
-		if (!exists) {
-			throw new RuntimeException("Room not found with the id:"+roomId);
-		}
 		
 		roomRepositories.deleteById(roomId);
-		
+
 	}
 
 }
